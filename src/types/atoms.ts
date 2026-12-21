@@ -11,6 +11,8 @@
 // ============================================================
 
 import { atom, type Atom } from "jotai"
+// atomWithStorage: 値を localStorage にも保存する atom（再読み込みしても値が残る）
+import { atomWithStorage } from "jotai/utils"
 // atomFamily: 引数（ID など）ごとに別々の atom を作って覚えておく仕組み
 import { atomFamily } from "jotai-family"
 import type { ReviewStatus } from "@/types"
@@ -39,6 +41,17 @@ export const questionsAtom = atom(() => getQuestions())
 // 企業データ
 export const companiesAtom = atom(() => getCompanies())
 
+// 「評価する企業を選ぶ」ダイアログで決定した選択状態
+// キーは企業コード、値は 選択しているかどうか（例: { A01: true, A02: false }）。
+// まだ一度も決定していない企業はキーが無いので、仮データ（companiesAtom）の「選択」を使う。
+// localStorage に保存しているので、ページを再読み込みしても選択が残る。
+export const companySelectionAtom = atomWithStorage<Record<string, boolean>>(
+    "c-servey/companySelection",
+    {},
+    undefined,
+    { getOnInit: true },
+)
+
 // 回答画面の入力モード。文字列リテラルのユニオン型で、この2つの文字列以外は代入できない
 //   "question" = 設問ごとに入力 / "list" = 一覧で入力
 export type AnswerInputMode = "question" | "list"
@@ -62,7 +75,15 @@ export const answerNavigationAtom = atom<AnswerNavigation>({
 // 企業・設問ごとの評価
 // キーは "分野コード/設問コード/企業コード"（例: "B1/Q1/A01"）
 // 値は 点数(number) / "unanswered"（未回答ボタンを押した） / null（まだ何も選んでいない）
-export const companyAnswersAtom = atom<Record<string, number | "unanswered" | null>>({})
+// 「設問ごとに入力」「一覧で入力」の両方がこの atom を読み書きするので、どちらで入力しても同じ値になる。
+// localStorage に保存しているので、画面の切り替えやページの再読み込みをしても入力値が残る。
+// getOnInit: true … 最初の表示時から保存済みの値を使う（一瞬空の状態が表示されるのを防ぐ）
+export const companyAnswersAtom = atomWithStorage<Record<string, number | "unanswered" | null>>(
+    "c-servey/companyAnswers",
+    {},
+    undefined,
+    { getOnInit: true },
+)
 
 // 企業別の回答進捗データ
 export const companyProgressAtom = atom(() => getCompanyProgress())
@@ -81,3 +102,4 @@ export const questionOrderAtom = atom(async (get) => {
 
 // --回答画面（フォーム管理）決まり次第使用予定--
 // export const questionIndexAtom = atom(0)
+
