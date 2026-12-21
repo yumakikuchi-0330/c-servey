@@ -5,8 +5,8 @@
 // 回答データは設問ごとの入力画面（CompanyAnswer）と同じ atom なので、どちらで入力しても共有される。
 // ============================================================
 
-import { Box, Button, InputBase, MenuItem, Paper, Popper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
-import { Fragment, useState } from "react"
+import { Autocomplete, Box, Button, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material"
+import { Fragment } from "react"
 import { useAtom, useAtomValue } from "jotai"
 import Block from "@/components/Block.tsx"
 import { companyAnswersAtom, questionsAtom } from "@/types/atoms.ts"
@@ -56,7 +56,7 @@ export default function AnswerList() {
         const value = answers[getAnswerKey(categoryCode, questionCode, companyCode)]
         return typeof value === "number" ? value : 0
     }
-    const updateAnswer = (key: string, value: number | null) => {
+    const updateAnswer = (key: string, value: Score) => {
         setAnswers(current => ({
             ...current,
             [key]: value,
@@ -300,7 +300,7 @@ export default function AnswerList() {
                     }}
                 >
                     <Box component="span" sx={{ fontWeight: 700, mr: 1 }}>入力のしかた</Box>
-                    各欄を選ぶと、0から配点までの選択肢が開きます。マウスで選ぶことも、キーボードで数字を入力することもできます。配点を超える数字は入力できません。
+                    各欄を選ぶと、0から配点まで（と未回答）のドロップダウンが開きます。マウスで選ぶことも、数字を入力して Enter / Tab で確定することもできます。配点を超える数字は入力できません。
                 </Body>
             </Box>
             {/* フッター: 注意書き ＋ 確認ボタン */}
@@ -336,125 +336,113 @@ type ScoreCellProps = {
     value: Answer
     max: number
     label: string
-    onChange: (value: number | null) => void
+    onChange: (value: Score) => void
 }
 
-// 1マス分の点数入力欄。
-// ・フォーカスすると下に「0〜配点」の選択肢が開き、クリックで選べる
-// ・数字キーで直接入力もできる（配点を超える数字は受け付けない）
-// ・↑↓キーで1点ずつ増減、Esc / Enter で選択肢を閉じる
-function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
-    const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-    const text = value == null ? "" : value === "unanswered" ? "未" : String(value)
-    const current = typeof value === "number" ? value : null
+// 選択肢に並べる値: 0〜配点 の数字と、「未回答」
+type Score = number | "unanswered" | null
 
-    // 入力された文字列を点数に変換する。数字以外や配点超えは無視する
-    const handleInput = (input: string) => {
-        const digits = input.replace(/\D/g, "")
-        if (digits === "") {
-            onChange(null)
-            return
-        }
-        const score = Number(digits)
-        if (score <= max) {
-            onChange(score)
-        }
-    }
+// 入力欄に表示する文字（狭いので「未回答」は「未」と表示する）
+const getScoreLabel = (option: number | "unanswered") =>
+    option === "unanswered" ? "未" : String(option)
+
+// 1マス分の点数入力欄（MUI の Autocomplete を使ったドロップダウン）。
+// ・フォーカス / クリックで「0〜配点・未回答」の選択肢が開き、クリックで選べる
+// ・数字キーで入力すると、その数字で始まる選択肢に絞り込まれる。Enter / Tab で確定
+//   （配点を超える数字は選択肢に無いので確定できず、フォーカスを外すと元の値に戻る）
+// ・↑↓キーで選択肢を移動、Esc で閉じる。文字を全部消すと未入力（null）に戻る
+function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
+    const options: (number | "unanswered")[] = [
+        ...Array.from({ length: max + 1 }, (_, score) => score),
+        "unanswered",
+    ]
 
     return (
-        <>
-            <InputBase
-                value={text}
-                onChange={event => handleInput(event.target.value)}
-                onFocus={event => {
-                    setAnchor(event.currentTarget)
-                    event.target.select()
-                }}
-                onBlur={() => setAnchor(null)}
-                // 選択肢を選んで閉じたあと、もう一度クリックしたら開き直す
-                onClick={event => setAnchor(event.currentTarget)}
-                onKeyDown={event => {
-                    if (event.key === "Escape" || event.key === "Enter") {
-                        setAnchor(null)
-                    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                        event.preventDefault()
-                        const step = event.key === "ArrowUp" ? 1 : -1
-                        onChange(Math.min(max, Math.max(0, (current ?? (step > 0 ? -1 : max + 1)) + step)))
-                    }
-                }}
-                inputProps={{
-                    inputMode: "numeric",
-                    "aria-label": label,
-                }}
-                sx={{
-                    width: 28,
+        <Autocomplete
+            options={options}
+            value={value ?? null}
+            onChange={(_, newValue) => onChange(newValue)}
+            getOptionLabel={getScoreLabel}
+            // 入力した文字で始まる選択肢だけ残す（"1" → 1, 10 …）。「未」で未回答を選べる
+            filterOptions={(opts, state) => {
+                const input = state.inputValue.trim()
+                return input === "" ? opts : opts.filter(o => getScoreLabel(o).startsWith(input))
+            }}
+            openOnFocus
+            autoHighlight // 絞り込み結果の先頭を自動で選択状態にする
+            autoSelect    // Tab などでフォーカスが外れたとき、選択状態の候補で確定する
+            forcePopupIcon={false}
+            disableClearable={false}
+            clearIcon={null}
+            noOptionsText={`0〜${max}`}
+            renderOption={(props, option) => {
+                const { key, ...rest } = props
+                return (
+                    <li
+                        key={key}
+                        {...rest}
+                    >
+                        {option === "unanswered" ? "未回答" : option}
+                    </li>
+                )
+            }}
+            renderInput={params => (
+                <TextField
+                    {...params}
+                    slotProps={{
+                        ...params.slotProps,
+                        htmlInput: {
+                            ...params.slotProps.htmlInput,
+                            inputMode: "numeric",
+                            "aria-label": label,
+                        },
+                    }}
+                />
+            )}
+            slotProps={{
+                popper: {
+                    placement: "bottom",
+                    sx: {
+                        minWidth: 72, // 入力欄が狭いので、選択肢の幅は別に確保する
+                    },
+                },
+                listbox: {
+                    sx: {
+                        maxHeight: 260,
+                        py: 0.5,
+                        "& .MuiAutocomplete-option": {
+                            minHeight: 0,
+                            py: 0.25,
+                            px: 1,
+                            justifyContent: "center",
+                            fontSize: 12,
+                        },
+                        "& .MuiAutocomplete-option[aria-selected='true']": {
+                            bgcolor: "primary.main",
+                            color: "primary.contrastText",
+                        },
+                    },
+                },
+            }}
+            sx={{
+                width: 28,
+                mx: "auto",
+                "& .MuiOutlinedInput-root": {
                     height: 26,
-                    border: "1px solid",
-                    borderColor: anchor ? "primary.main" : "grey.300",
-                    borderRadius: 0.5,
+                    p: "0 !important",
                     fontSize: 12,
                     bgcolor: "background.paper",
-                    "& input": {
-                        p: 0,
-                        textAlign: "center",
-                    },
-                }}
-            />
-            <Popper
-                open={anchor != null}
-                anchorEl={anchor}
-                placement="bottom"
-                sx={{
-                    zIndex: theme => theme.zIndex.modal,
-                }}
-            >
-                <Paper
-                    elevation={3}
-                    // 選択肢を押したときに入力欄のフォーカスが外れて閉じないようにする
-                    onMouseDown={event => event.preventDefault()}
-                    sx={{
-                        mt: 0.5,
-                        py: 0.5,
-                        width: 60,
-                        maxHeight: 260,
-                        overflowY: "auto",
-                    }}
-                >
-                    <Box
-                        sx={{
-                            fontSize: 10,
-                            color: "text.secondary",
-                            textAlign: "center",
-                            pb: 0.5,
-                        }}
-                    >
-                        0〜{max}点
-                    </Box>
-                    {Array.from({ length: max + 1 }, (_, score) => (
-                        <MenuItem
-                            key={score}
-                            dense
-                            selected={score === current}
-                            onClick={() => {
-                                onChange(score)
-                                setAnchor(null)
-                            }}
-                            sx={{
-                                minHeight: 0,
-                                py: 0.25,
-                                justifyContent: "center",
-                                fontSize: 12,
-                                "&.Mui-selected, &.Mui-selected:hover": {
-                                    bgcolor: "primary.main",
-                                    color: "primary.contrastText",
-                                },
-                            }}
-                        >
-                            {score}
-                        </MenuItem>
-                    ))}
-                </Paper>
-            </Popper>
-        </>
+                },
+                "& .MuiOutlinedInput-root .MuiAutocomplete-input": {
+                    p: 0,
+                    minWidth: 0,
+                    textAlign: "center",
+                },
+                "& .MuiOutlinedInput-notchedOutline": {
+                    borderColor: "grey.300",
+                    borderRadius: 0.5,
+                },
+            }}
+        />
     )
 }

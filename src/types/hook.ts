@@ -7,7 +7,7 @@
 
 import { useAtomValue } from "jotai"
 import { useLocation } from "react-router"
-import { answerNavigationAtom, companiesAtom, questionsAtom } from "@/types/atoms.ts"
+import { answerNavigationAtom, companiesAtom, companySelectionAtom, questionsAtom } from "@/types/atoms.ts"
 
 // 現在の URL からヘッダーに出すタイトルを決める
 export const useTitle = () => {
@@ -20,9 +20,18 @@ export const useTitle = () => {
     return ""
 }
 
-// 企業一覧を返すだけの短縮フック
+// 企業一覧を返すフック
 // useAtomValue: atom の「値だけ」を読む（書き換えない場合はこちらを使う）
-export const useCompanies = () => useAtomValue(companiesAtom)
+// ダイアログで決定した選択状態（companySelectionAtom）があれば、「選択」をそちらで上書きする。
+// 全画面がこのフック経由で企業を読むので、ダイアログで決定するとすべての画面に反映される
+export const useCompanies = () => {
+    const companies = useAtomValue(companiesAtom)
+    const selection = useAtomValue(companySelectionAtom)
+    return companies.map(c => ({
+        ...c,
+        選択: selection[c.企業コード] ?? c.選択,
+    }))
+}
 
 // 回答画面で「今表示すべき1問」を、分野情報と一緒に返す。
 // 見つからなければ undefined を返す（呼び出し側で NotFound を表示する）

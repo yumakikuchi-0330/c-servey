@@ -7,6 +7,8 @@ import { useLocation } from "react-router"
 import { Body, Title } from "@/types/font.ts"
 import { useTitle } from "@/types/hook.ts"
 
+// 担当部門（仮の固定値、後で差し替える）
+const DEPARTMENT_LABEL = "担当部門：[広告・メディア・エンタテインメント]部門 (回答期限7月2日)"
 
 export default function Header() {
     const title = useTitle() // URL に応じたタイトル（hook.ts）
@@ -30,6 +32,17 @@ export default function Header() {
                     sx={{ columnGap: 1 }}
                 >
                     <Title>{title}</Title>
+                    {/* 回答画面のときだけ、タイトルの右に担当部門を表示する */}
+                    {isAnswerPage && (
+                        <Body
+                            sx={{
+                                ml: 2,
+                                color: "text.secondary",
+                            }}
+                        >
+                            {DEPARTMENT_LABEL}
+                        </Body>
+                    )}
                     {/* flexGrow: 1 で空いた幅を全部埋める「スペーサー」。これより右の要素が右端に寄る */}
                     <Box
                         sx={{ flexGrow: 1 }}

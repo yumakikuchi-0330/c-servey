@@ -5,7 +5,6 @@
 
 import type { Company, CompanyProgress, QuestionsByCategory } from "@/types/index.ts"
 
-
 // 指定ミリ秒だけ待つ関数（通信の待ち時間を再現するため）
 const sleep = (m: number) => new Promise(r => setTimeout(r, m))
 
