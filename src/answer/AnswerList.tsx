@@ -8,8 +8,9 @@
 import { Autocomplete, Box, Button, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material"
 import { Fragment } from "react"
 import { useAtom, useAtomValue } from "jotai"
+import { useNavigate } from "react-router"
 import Block from "@/components/Block.tsx"
-import { companyAnswersAtom, questionsAtom } from "@/types/atoms.ts"
+import { companyAnswersAtom, getAnswerKey as toAnswerKey, getQuestionId, questionsAtom } from "@/types/atoms.ts"
 import { Body } from "@/types/font.ts"
 import { useCompanies } from "@/types/hook.ts"
 
@@ -39,18 +40,16 @@ const bodyCellSx = {
 } as const
 
 export default function AnswerList() {
+    const navigate = useNavigate()
     const companies = useCompanies().filter(c => c.選択) // 選択中の企業だけ（表の行になる）
     const categories = useAtomValue(questionsAtom)       // 分野と設問（表の列になる）
     const [answers, setAnswers] = useAtom(companyAnswersAtom)
     // 全分野の配点の合計（合計列の見出しに "/100" のように出す）
     const fullScore = categories.reduce((sum, c) => sum + c.配点, 0)
 
-    // 設問 ID を作る: ("B1", "Q1") → "B1/Q1"
-    const getQuestionId = (categoryCode: string, questionCode: string) =>
-        `${categoryCode}/${questionCode}`
-    // 回答のキーを作る: ("B1", "Q1", "A01") → "B1/Q1/A01"（CompanyAnswer と同じ形式）
+    // 回答のキーを作る: ("B1", "Q1", "A01") → "B1/Q1/A01"（atoms.ts の getQuestionId / getAnswerKey を使う）
     const getAnswerKey = (categoryCode: string, questionCode: string, companyCode: string) =>
-        `${getQuestionId(categoryCode, questionCode)}/${companyCode}`
+        toAnswerKey(getQuestionId(categoryCode, questionCode), companyCode)
     // 合計計算用の点数。数値ならその値、"unanswered" や null（未入力）なら 0 として扱う
     const getScore = (categoryCode: string, questionCode: string, companyCode: string) => {
         const value = answers[getAnswerKey(categoryCode, questionCode, companyCode)]
@@ -320,10 +319,11 @@ export default function AnswerList() {
                 >
                     コメントは「設問ごとに入力」で入力します。表示中 {companies.length}社（評価しない企業は絞り込みで非表示）
                 </Body>
-                {/* 確認画面はまだないので、押しても何も起きない */}
+                {/* 押すと確認画面へ移動する */}
                 <Button
                     variant="contained"
                     disableElevation
+                    onClick={() => navigate("/answer/confirm")}
                 >
                     入力内容を確認する
                 </Button>

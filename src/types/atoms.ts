@@ -72,8 +72,17 @@ export const answerNavigationAtom = atom<AnswerNavigation>({
     currentQuestionByCategory: {},
 })
 
+// 設問 ID を作る: ("B1", "Q1") → "B1/Q1"
+export const getQuestionId = (categoryCode: string, questionCode: string) =>
+    `${categoryCode}/${questionCode}`
+
+// 回答のキーを作る: ("B1/Q1", "A01") → "B1/Q1/A01"
+// companyAnswersAtom を読み書きするときは、必ずこの関数でキーを作る（形式を1か所で管理するため）
+export const getAnswerKey = (questionId: string, companyCode: string) =>
+    `${questionId}/${companyCode}`
+
 // 企業・設問ごとの評価
-// キーは "分野コード/設問コード/企業コード"（例: "B1/Q1/A01"）
+// キーは "分野コード/設問コード/企業コード"（例: "B1/Q1/A01"）。getAnswerKey で作る
 // 値は 点数(number) / "unanswered"（未回答ボタンを押した） / null（まだ何も選んでいない）
 // 「設問ごとに入力」「一覧で入力」の両方がこの atom を読み書きするので、どちらで入力しても同じ値になる。
 // localStorage に保存しているので、画面の切り替えやページの再読み込みをしても入力値が残る。

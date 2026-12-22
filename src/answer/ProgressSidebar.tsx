@@ -5,6 +5,7 @@
 
 import { Button, LinearProgress, Stack } from "@mui/material"
 import { useAtomValue } from "jotai"
+import { useNavigate } from "react-router"
 import { Body, H4 } from "@/types/font.ts"
 import { companyProgressAtom } from "@/types/atoms.ts"
 import Block from "@/components/Block.tsx"
@@ -55,6 +56,7 @@ const CompanyProgressList = () => {
 }
 
 export default function ProgressSidebar() {
+    const navigate = useNavigate()
     return (
         <Stack
             sx={{
@@ -93,10 +95,11 @@ export default function ProgressSidebar() {
                     入力内容は自動で下書き保存されます。回答期限までは、提出後も修正して再提出できます。
                 </Body>
             </Block>
-            {/* fullWidth で横幅いっぱいのボタン（まだ onClick はない） */}
+            {/* fullWidth で横幅いっぱいのボタン。押すと確認画面へ移動する */}
             <Button
                 fullWidth
                 variant="contained"
+                onClick={() => navigate("/answer/confirm")}
                 sx={{
                     py: 1.25,
                     fontWeight: 700,

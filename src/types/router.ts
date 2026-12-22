@@ -8,6 +8,7 @@ import { createBrowserRouter } from "react-router"
 import PageBase from "@/common/PageBase.tsx"
 import Home from "@/Home/Home.tsx"
 import Answer from "@/answer/Answer.tsx"
+import Confirm from "@/confirm/Confirm.tsx"
 import NotFound from "@/answer/NotFound"
 
 
@@ -27,6 +28,11 @@ const router = createBrowserRouter([
                 // "/answer" のときに表示する画面（親の "/" に "answer" がつながる）
                 path: "answer",
                 Component: Answer,
+            },
+            {
+                // "/answer/confirm" のときに表示する入力内容の確認画面
+                path: "answer/confirm",
+                Component: Confirm,
             },
             {
                 // "*" = 上のどれにも当てはまらない URL。404 ページを表示する
