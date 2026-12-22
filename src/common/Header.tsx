@@ -2,7 +2,7 @@
 // Header.tsx : 画面上部に固定表示されるヘッダー
 // ============================================================
 
-import { AppBar, Box, Button, Toolbar } from "@mui/material"
+import { AppBar, Box, Button, Stack, Toolbar } from "@mui/material"
 import { useLocation } from "react-router"
 import { Body, Title } from "@/types/font.ts"
 import { useTitle } from "@/types/hook.ts"
@@ -31,18 +31,26 @@ export default function Header() {
                 <Toolbar
                     sx={{ columnGap: 1 }}
                 >
-                    <Title>{title}</Title>
-                    {/* 回答画面のときだけ、タイトルの右に担当部門を表示する */}
-                    {isAnswerPage && (
-                        <Body
-                            sx={{
-                                ml: 2,
-                                color: "text.secondary",
-                            }}
-                        >
-                            {DEPARTMENT_LABEL}
-                        </Body>
-                    )}
+                    {/* タイトルと担当部門の間隔は gap で取る（margin は使わない） */}
+                    <Stack
+                        direction="row"
+                        sx={{
+                            alignItems: "center",
+                            columnGap: 3,
+                        }}
+                    >
+                        <Title>{title}</Title>
+                        {/* 回答画面のときだけ、タイトルの右に担当部門を表示する */}
+                        {isAnswerPage && (
+                            <Body
+                                sx={{
+                                    color: "text.secondary",
+                                }}
+                            >
+                                {DEPARTMENT_LABEL}
+                            </Body>
+                        )}
+                    </Stack>
                     {/* flexGrow: 1 で空いた幅を全部埋める「スペーサー」。これより右の要素が右端に寄る */}
                     <Box
                         sx={{ flexGrow: 1 }}

@@ -56,3 +56,14 @@ export type CompanyProgress = {
     会社名: string
     点数: number
 }
+
+// 確認画面の1行分（1社分の集計結果）
+export type CompanyScore = {
+    企業コード: string
+    会社名: string
+    分野別点数: number[] // questions の分野の並び順と同じ順番
+    合計: number
+    回答済み: number     // 点数または「未回答」を選んだ設問の数
+    設問数: number
+    未入力: number       // まだ何も選んでいない設問の数（＝エラー）
+}

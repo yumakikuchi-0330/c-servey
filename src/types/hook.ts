@@ -7,7 +7,8 @@
 
 import { useAtomValue } from "jotai"
 import { useLocation } from "react-router"
-import { answerNavigationAtom, companiesAtom, companySelectionAtom, questionsAtom } from "@/types/atoms.ts"
+import { answerNavigationAtom, companiesAtom, companyAnswersAtom, companySelectionAtom, getAnswerKey, getQuestionId, questionsAtom } from "@/types/atoms.ts"
+import type { CompanyScore } from "@/types/index.ts"
 
 // 現在の URL からヘッダーに出すタイトルを決める
 export const useTitle = () => {
@@ -69,4 +70,32 @@ export const useQuestion = () => {
         ...category,
         設問: question,
     }
+}
+
+// 選択中の企業ごとに、分野別の点数・合計・回答状況を集計して返す（確認画面で使う）
+// 点数は数値の回答だけを足し、「未回答」や未入力は 0 点として扱う
+export const useCompanyScores = (): CompanyScore[] => {
+    const companies = useCompanies().filter(c => c.選択)
+    const categories = useAtomValue(questionsAtom)
+    const answers = useAtomValue(companyAnswersAtom)
+    const questionCount = categories.reduce((sum, c) => sum + c.設問.length, 0)
+
+    return companies.map(c => {
+        // その企業の全設問の回答（分野ごとの配列）
+        const values = categories.map(category =>
+            category.設問.map(q => answers[getAnswerKey(getQuestionId(category.分野コード, q.設問コード), c.企業コード)]),
+        )
+        const 分野別点数 = values.map(v => v.reduce<number>((sum, a) => sum + (typeof a === "number" ? a : 0), 0))
+        const 回答済み = values.flat().filter(a => a !== null && a !== undefined).length
+
+        return {
+            企業コード: c.企業コード,
+            会社名: c.会社名,
+            分野別点数,
+            合計: 分野別点数.reduce((sum, s) => sum + s, 0),
+            回答済み,
+            設問数: questionCount,
+            未入力: questionCount - 回答済み,
+        }
+    })
 }

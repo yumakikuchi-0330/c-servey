@@ -85,95 +85,107 @@ const CompanySelectForm = ({ companies, onClose }: Omit<Props, "open">) => {
                     px: 4,
                 }}
             >
-                <Body
-                    sx={{
-                        color: "text.secondary",
-                        lineHeight: 1.8,
-                    }}
-                >
-                    記入資格のある企業にチェックを付けてください。チェックを外した企業は入力欄に表示されません。あとから何度でも変更できます。
-                </Body>
-                {/* 選択数（左）と、すべて選択 / すべて解除（右） */}
+                {/* 説明文と、その下の選択エリアの間隔は gap で取る（margin は使わない） */}
                 <Stack
-                    direction="row"
                     sx={{
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        mt: 3,
-                        mb: 1.5,
+                        gap: 3,
                     }}
                 >
-                    <H4
+                    <Body
                         sx={{
-                            fontSize: 14,
+                            color: "text.secondary",
+                            lineHeight: 1.8,
                         }}
                     >
-                        {companies.length}社中 {checked.size}社を選択中
-                    </H4>
+                        記入資格のある企業にチェックを付けてください。チェックを外した企業は入力欄に表示されません。あとから何度でも変更できます。
+                    </Body>
+                    {/* 選択数・ボタンの行と、チェックボックス一覧の間隔 */}
                     <Stack
-                        direction="row"
                         sx={{
-                            gap: 1,
+                            gap: 1.5,
                         }}
                     >
-                        <Button
-                            variant="outlined"
-                            onClick={() => setChecked(new Set(companies.map(c => c.企業コード)))}
+                        {/* 選択数（左）と、すべて選択 / すべて解除（右） */}
+                        <Stack
+                            direction="row"
+                            sx={{
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                            }}
                         >
-                            すべて選択
-                        </Button>
-                        <Button
-                            variant="outlined"
-                            onClick={() => setChecked(new Set())}
+                            <H4
+                                sx={{
+                                    fontSize: 14,
+                                }}
+                            >
+                                {companies.length}社中 {checked.size}社を選択中
+                            </H4>
+                            <Stack
+                                direction="row"
+                                sx={{
+                                    gap: 1,
+                                }}
+                            >
+                                <Button
+                                    variant="outlined"
+                                    onClick={() => setChecked(new Set(companies.map(c => c.企業コード)))}
+                                >
+                                    すべて選択
+                                </Button>
+                                <Button
+                                    variant="outlined"
+                                    onClick={() => setChecked(new Set())}
+                                >
+                                    すべて解除
+                                </Button>
+                            </Stack>
+                        </Stack>
+                        {/* 企業のチェックボックス一覧。2列のグリッドで、多ければこの枠の中だけスクロールする */}
+                        <Box
+                            sx={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 1fr",
+                                columnGap: 3,
+                                maxHeight: 360,
+                                overflowY: "auto",
+                                px: 2,
+                                py: 1,
+                                border: "1px solid",
+                                borderColor: "divider",
+                                borderRadius: 1,
+                            }}
                         >
-                            すべて解除
-                        </Button>
+                            {companies.map(c => (
+                                // FormControlLabel: チェックボックスと文字をセットにする。文字をクリックしてもチェックが切り替わる
+                                <FormControlLabel
+                                    key={c.企業コード}
+                                    label={c.会社名}
+                                    control={
+                                        <Checkbox
+                                            size="small"
+                                            checked={checked.has(c.企業コード)}
+                                            onChange={() => toggle(c.企業コード)}
+                                        />
+                                    }
+                                    sx={{
+                                        m: 0,
+                                        py: 1,
+                                        columnGap: 1.5, // チェックボックスと会社名の間隔
+                                        alignItems: "flex-start", // 会社名が2行になってもチェックボックスは上に揃える
+                                        borderBottom: "1px solid",
+                                        borderColor: "divider",
+                                        "& .MuiCheckbox-root": {
+                                            p: 0,
+                                        },
+                                        "& .MuiFormControlLabel-label": {
+                                            fontSize: 14,
+                                        },
+                                    }}
+                                />
+                            ))}
+                        </Box>
                     </Stack>
                 </Stack>
-                {/* 企業のチェックボックス一覧。2列のグリッドで、多ければこの枠の中だけスクロールする */}
-                <Box
-                    sx={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        columnGap: 3,
-                        maxHeight: 360,
-                        overflowY: "auto",
-                        px: 2,
-                        py: 1,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        borderRadius: 1,
-                    }}
-                >
-                    {companies.map(c => (
-                        // FormControlLabel: チェックボックスと文字をセットにする。文字をクリックしてもチェックが切り替わる
-                        <FormControlLabel
-                            key={c.企業コード}
-                            label={c.会社名}
-                            control={
-                                <Checkbox
-                                    size="small"
-                                    checked={checked.has(c.企業コード)}
-                                    onChange={() => toggle(c.企業コード)}
-                                />
-                            }
-                            sx={{
-                                m: 0,
-                                py: 1,
-                                alignItems: "flex-start", // 会社名が2行になってもチェックボックスは上に揃える
-                                borderBottom: "1px solid",
-                                borderColor: "divider",
-                                "& .MuiCheckbox-root": {
-                                    p: 0,
-                                    mr: 1.5,
-                                },
-                                "& .MuiFormControlLabel-label": {
-                                    fontSize: 14,
-                                },
-                            }}
-                        />
-                    ))}
-                </Box>
             </DialogContent>
             <DialogActions
                 sx={{

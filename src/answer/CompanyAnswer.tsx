@@ -8,7 +8,7 @@ import { Stack, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material
 import { useAtom } from "jotai"
 import { Body, H4 } from "@/types/font.ts"
 import { useCompanies } from "@/types/hook.ts"
-import { companyAnswersAtom } from "@/types/atoms.ts"
+import { companyAnswersAtom, getAnswerKey } from "@/types/atoms.ts"
 
 type Props = {
     companyId: string  // 企業コード（例: "A01"）
@@ -27,7 +27,7 @@ export default function CompanyAnswer({
     const companies = useCompanies()
     const company = companies.find(c => c.企業コード === companyId)
     // 回答を保存するときのキー（例: "B1/Q1/A01"）
-    const answerKey = `${questionId}/${companyId}`
+    const answerKey = getAnswerKey(questionId, companyId)
     const [answers, setAnswers] = useAtom(companyAnswersAtom)
     // この企業・この設問の今の回答。まだなければ null（どのボタンも選ばれていない状態）
     const selectedOption = answers[answerKey] ?? null
