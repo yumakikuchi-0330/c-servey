@@ -1,3 +1,8 @@
+// ============================================================
+// answer/ProgressSidebar.tsx : 回答画面の右側サイドバー
+// 企業別の合計点リスト・注意書き・「入力内容を確認する」ボタンを縦に並べる。
+// ============================================================
+
 import { Button, LinearProgress, Stack } from "@mui/material"
 import { useAtomValue } from "jotai"
 import { useNavigate } from "react-router"
@@ -5,7 +10,10 @@ import { Body, H4 } from "@/types/font.ts"
 import { companyProgressAtom } from "@/types/atoms.ts"
 import Block from "@/components/Block.tsx"
 
+// 企業別の合計点リスト（このファイルの中だけで使う部品なので export していない）
+// ※ 点数は stub の仮データ（companyScores）で、実際の回答内容とはまだ連動していない
 const CompanyProgressList = () => {
+    // 非同期 atom。読み込み中は外側の Block の Suspense がくるくるを表示する
     const companies = useAtomValue(companyProgressAtom)
     return (
         <Stack
@@ -17,6 +25,7 @@ const CompanyProgressList = () => {
                     key={c.企業コード}
                     sx={{ gap: 0.5 }}
                 >
+                    {/* 会社名（左）と点数（右） */}
                     <Stack
                         direction="row"
                         sx={{ justifyContent: "space-between" }}
@@ -24,13 +33,17 @@ const CompanyProgressList = () => {
                         <Body>{c.会社名}</Body>
                         <H4>{c.点数}</H4>
                     </Stack>
+                    {/* LinearProgress: MUI の横棒グラフ。
+                        variant="determinate" で value（0〜100）の割合だけ棒を伸ばす。
+                        100点満点なので点数をそのまま value に渡せる */}
                     <LinearProgress
                         variant="determinate"
                         value={c.点数}
                         sx={{
                             height: 4,
                             borderRadius: 999,
-                            backgroundColor: theme => theme.palette.grey[200],
+                            backgroundColor: theme => theme.palette.grey[200], // 棒の背景
+                            // 伸びる部分（内側の要素）の色
                             "& .MuiLinearProgress-bar": {
                                 backgroundColor: theme => theme.palette.primary.main,
                             },
@@ -42,7 +55,9 @@ const CompanyProgressList = () => {
     )
 }
 
+// 回答画面（設問ごとモード）の右側サイドバー
 export default function ProgressSidebar() {
+    // useNavigate: ボタンなどから別の URL へ移動するための関数を返すフック
     const navigate = useNavigate()
     return (
         <Stack
@@ -51,6 +66,7 @@ export default function ProgressSidebar() {
                 gap: 1.5,
             }}
         >
+            {/* 合計点リストのカード */}
             <Block
                 sx={{
                     width: "100%",
@@ -60,6 +76,7 @@ export default function ProgressSidebar() {
             >
                 <CompanyProgressList />
             </Block>
+            {/* 注意書きのカード */}
             <Block
                 sx={{
                     width: "100%",
@@ -75,7 +92,7 @@ export default function ProgressSidebar() {
                     入力内容は自動で下書き保存されます。回答期限までは、提出後も修正して再提出できます。
                 </Body>
             </Block>
-            {/* 押すと確認画面へ移動する */}
+            {/* fullWidth で横幅いっぱいのボタン。押すと確認画面（/answer/confirm）へ移動する */}
             <Button
                 fullWidth
                 variant="contained"
