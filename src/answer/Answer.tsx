@@ -1,24 +1,21 @@
 import { Box, Button, ButtonGroup, Divider, Stack } from "@mui/material"
-import { Fragment } from "react"
 import { useAtom } from "jotai"
 import Block from "@/components/Block.tsx"
-import { answerNavigationAtom } from "@/types/atoms.ts"
+import { answerModeAtom } from "@/types/atoms.ts"
 import AnswerList from "@/answer/AnswerList.tsx"
 import CompanyAnswer from "@/answer/CompanyAnswer.tsx"
 import CompanySelectionBar from "@/answer/CompanySelectionBar.tsx"
 import QuestionPrevNext from "@/answer/QuestionPrevNext.tsx"
 import ProgressSidebar from "@/answer/ProgressSidebar.tsx"
 import { Body, H3 } from "@/types/font.ts"
-import { useCompanies, useQuestion } from "@/types/hook.ts"
-import NotFound from "@/answer/NotFound.tsx"
+import { useAnswerKeys, useCompanies, useQuestion } from "@/types/hook.ts"
 
 export default function Answer() {
     const companies = useCompanies()
-    const [navigation, setNavigation] = useAtom(answerNavigationAtom)
+    const [mode, setMode] = useAtom(answerModeAtom)
     const data = useQuestion()
-    if (!data) {
-        return <NotFound />
-    }
+    const { getQuestionId } = useAnswerKeys()
+    const questionId = getQuestionId(data.分野コード, data.設問.設問コード)
     return (
         <Stack
             sx={{
@@ -46,20 +43,15 @@ export default function Answer() {
                     }}
                 >
                     <Button
-                        variant={navigation.mode === "question" ? "contained" : "outlined"}
-                        onClick={() => setNavigation(current => ({
-                            ...current,
-                            mode: "question",
-                        }))}
+
+                        variant={mode === "question" ? "contained" : "outlined"}
+                        onClick={() => setMode("question")}
                     >
                         設問ごとに入力
                     </Button>
                     <Button
-                        variant={navigation.mode === "list" ? "contained" : "outlined"}
-                        onClick={() => setNavigation(current => ({
-                            ...current,
-                            mode: "list",
-                        }))}
+                        variant={mode === "list" ? "contained" : "outlined"}
+                        onClick={() => setMode("list")}
                     >
                         一覧で入力
                     </Button>
@@ -81,18 +73,21 @@ export default function Answer() {
                     gap: 3,
                 }}
             >
-                {navigation.mode === "list" ? (
+                {mode === "list" ? (
                     <AnswerList />
                 ) : (
                     <Block
-                        sx={{ width: 904, height: 880 }}
+                        sx={{
+                            width: 904,
+                            height: 880,
+                        }}
                     >
                         <Box
                             sx={{
                                 height: "100%",
                                 minHeight: 0,
                                 display: "grid",
-                                gridTemplateRows: "150px minmax(0, 1fr)",
+                                gridTemplateRows: "auto minmax(0, 1fr)",
                             }}
                         >
                             <Stack
@@ -112,39 +107,31 @@ export default function Answer() {
                                     {data.設問.設問見出 && <H3>{data.設問.設問見出}</H3>}
                                     <Body>{data.設問.設問内容}</Body>
                                 </Stack>
-                                <QuestionPrevNext
-                                    questionId={`${data.分野コード}/${data.設問.設問コード}`}
-                                />
+                                <QuestionPrevNext />
                             </Stack>
                             <Stack
+                                divider={<Divider />}
                                 sx={{
                                     borderTop: theme => `1px solid ${theme.palette.divider}`,
                                     minHeight: 0,
                                     overflowY: "auto",
                                     pr: 1,
-                                    "& > .MuiDivider-root:last-child": {
-                                        display: "none",
-                                    }
                                 }}
                             >
                                 {companies.filter(c => c.選択).map(c => (
-                                    <Fragment
+                                    <CompanyAnswer
                                         key={c.企業コード}
-                                    >
-                                        <CompanyAnswer
-                                            companyId={c.企業コード}
-                                            questionId={`${data.分野コード}/${data.設問.設問コード}`}
-                                            maxScore={data.設問.配点}
-                                            hasComment={data.設問.コメントあり}
-                                        />
-                                        <Divider />
-                                    </Fragment>
+                                        companyId={c.企業コード}
+                                        questionId={questionId}
+                                        maxScore={data.設問.配点}
+                                        hasComment={data.設問.コメントあり}
+                                    />
                                 ))}
                             </Stack>
                         </Box>
                     </Block>
                 )}
-                {navigation.mode === "question" && <ProgressSidebar />}
+                {mode === "question" && <ProgressSidebar />}
             </Stack>
         </Stack>
     )

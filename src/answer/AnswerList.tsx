@@ -10,9 +10,9 @@ import { Fragment } from "react"
 import { useAtom, useAtomValue } from "jotai"
 import { useNavigate } from "react-router"
 import Block from "@/components/Block.tsx"
-import { companyAnswersAtom, getAnswerKey as toAnswerKey, getQuestionId, questionsAtom } from "@/types/atoms.ts"
+import { companyAnswersAtom, questionsAtom } from "@/types/atoms.ts"
 import { Body } from "@/types/font.ts"
-import { useCompanies } from "@/types/hook.ts"
+import { useAnswerKeys, useCompanies } from "@/types/hook.ts"
 
 type Answer = number | "unanswered" | null | undefined
 
@@ -47,9 +47,8 @@ export default function AnswerList() {
     // 全分野の配点の合計（合計列の見出しに "/100" のように出す）
     const fullScore = categories.reduce((sum, c) => sum + c.配点, 0)
 
-    // 回答のキーを作る: ("B1", "Q1", "A01") → "B1/Q1/A01"（atoms.ts の getQuestionId / getAnswerKey を使う）
-    const getAnswerKey = (categoryCode: string, questionCode: string, companyCode: string) =>
-        toAnswerKey(getQuestionId(categoryCode, questionCode), companyCode)
+    // 設問 ID・回答のキーを作る関数（hook.ts の useAnswerKeys）
+    const { getQuestionId, getAnswerKey } = useAnswerKeys()
     // 合計計算用の点数。数値ならその値、"unanswered" や null（未入力）なら 0 として扱う
     const getScore = (categoryCode: string, questionCode: string, companyCode: string) => {
         const value = answers[getAnswerKey(categoryCode, questionCode, companyCode)]
@@ -71,13 +70,6 @@ export default function AnswerList() {
             <Block
                 sx={{
                     height: 640,
-                }}
-                contentSx={{
-                    p: 2,
-                    height: "100%",
-                    "&:last-child": {
-                        pb: 2,
-                    },
                 }}
             >
                 {/* 1段目: 説明文、2段目: 表（多ければこの中だけスクロール） */}
