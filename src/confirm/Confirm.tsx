@@ -125,12 +125,6 @@ export default function Confirm() {
             }}
         >
             <Block
-                contentSx={{
-                    p: 4,
-                    "&:last-child": {
-                        pb: 4,
-                    },
-                }}
             >
                 <Stack
                     sx={{

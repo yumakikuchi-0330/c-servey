@@ -43,7 +43,7 @@ const CompanyProgressList = () => {
                             height: 4,
                             borderRadius: 999,
                             backgroundColor: theme => theme.palette.grey[200], // 棒の背景
-                            // 伸びる部分（内側の要素）の色を指定
+                            // 伸びる部分（内側の要素）の色
                             "& .MuiLinearProgress-bar": {
                                 backgroundColor: theme => theme.palette.primary.main,
                             },
@@ -55,7 +55,9 @@ const CompanyProgressList = () => {
     )
 }
 
+// 回答画面（設問ごとモード）の右側サイドバー
 export default function ProgressSidebar() {
+    // useNavigate: ボタンなどから別の URL へ移動するための関数を返すフック
     const navigate = useNavigate()
     return (
         <Stack
@@ -71,9 +73,6 @@ export default function ProgressSidebar() {
                     minHeight: 400,
                     borderRadius: 2,
                 }}
-                contentSx={{
-                    p: 2,
-                }}
             >
                 <CompanyProgressList />
             </Block>
@@ -81,10 +80,8 @@ export default function ProgressSidebar() {
             <Block
                 sx={{
                     width: "100%",
+                    minHeight: 100,
                     borderRadius: 2,
-                }}
-                contentSx={{
-                    p: 2,
                 }}
             >
                 <Body
@@ -95,7 +92,7 @@ export default function ProgressSidebar() {
                     入力内容は自動で下書き保存されます。回答期限までは、提出後も修正して再提出できます。
                 </Body>
             </Block>
-            {/* fullWidth で横幅いっぱいのボタン。押すと確認画面へ移動する */}
+            {/* fullWidth で横幅いっぱいのボタン。押すと確認画面（/answer/confirm）へ移動する */}
             <Button
                 fullWidth
                 variant="contained"

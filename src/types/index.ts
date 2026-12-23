@@ -1,39 +1,37 @@
 // ============================================================
-// types/index.ts : アプリで使うデータの「型（形）」をまとめたファイル
-// フォルダ名だけで import できる（`import type { Company } from "@/types"` は
-// 自動的にこの index.ts を指す）。
-// type は実行時には消え、TypeScript のチェックのためだけに使われる。
+// types/index.ts : アプリ全体で使う型（データの形）の定義
+// API と共有する型やドメインの型はここに集約する。
 // ============================================================
 
-// ホーム画面の部門カード1枚分のデータ
+// ホーム画面: 部門ごとの回答状況（stub/homge.ts が返す）
 export type ReviewStatus = {
-    wait: number         // スタブ（仮データ）用：返すまでに待つミリ秒。本物の API になったら不要
+    wait: number         // 仮データを返すまでの待ち時間（ミリ秒）
     name: string         // 部門名
     targetCount: number  // 評価対象の企業数
-    deadline: string     // 回答期限（日時の文字列）
+    deadline: string     // 回答期限
     isSubmitted: boolean // 提出済みかどうか
     entered: number      // 入力済みの項目数
     total: number        // 全項目数
     updateAt: string     // 最終更新日時
 }
 
-// 企業1社分のデータ（プロパティ名に日本語を使っている）
+// 企業
 export type Company = {
     企業コード: string
     会社名: string
-    選択: boolean // 評価対象として選んでいるかどうか
+    選択: boolean // 評価対象として選んでいるかどうか（「評価する企業を選ぶ」ダイアログで変更できる）
 }
 
-// 設問1つ分のデータ
+// 設問1問分
 export type Question = {
     設問コード: string
-    設問見出?: string // "?" はオプショナル（あってもなくてもよい）。型は string | undefined になる
+    設問見出?: string     // 見出し（ない設問もあるので ? で任意にしている）
     設問内容: string
-    配点: number        // 満点。0〜配点 の点数を選べる
-    コメントあり: boolean // コメント入力欄を出すかどうか
+    配点: number          // この設問の満点
+    コメントあり: boolean // コメント欄を表示するかどうか
 }
 
-// 分野（カテゴリ）ごとにまとめた設問データ。設問は「配列」
+// 分野と、その分野の設問一覧（stub/questions.ts が返す形）
 export type QuestionsByCategory = {
     分野コード: string
     分野名: string
@@ -41,8 +39,7 @@ export type QuestionsByCategory = {
     設問: Question[]
 }
 
-// 上と似ているが、設問が「1つだけ」の版。
-// 現在表示中の1問を表すのに使う想定（hook.ts の useQuestion が返す形と同じ）
+// 分野と、その中の設問1問（hook.ts の useQuestion が返す形）
 export type QuestionByCategory = {
     分野コード: string
     分野名: string
@@ -50,12 +47,21 @@ export type QuestionByCategory = {
     設問: Question
 }
 
-// 回答画面の右サイドバーに出す「企業別の合計点」
+// 回答画面のサイドバー: 企業ごとの合計点
 export type CompanyProgress = {
     企業コード: string
     会社名: string
     点数: number
 }
+
+// 回答画面の location.state の形（QuestionPrevNext のリンクが渡す）。
+// 直接 /answer を開いたときなど、state が無い場合は null
+export type AnswerLocationState = {
+    questionId: string // 表示する設問 ID（例: "B1/Q1"）
+} | null
+
+// 1マス分の回答。点数(number) / "unanswered"（未回答を選んだ） / null（まだ何も選んでいない）
+export type AnswerValue = number | "unanswered" | null
 
 // 確認画面の1行分（1社分の集計結果）
 export type CompanyScore = {
