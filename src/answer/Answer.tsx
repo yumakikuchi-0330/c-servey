@@ -1,5 +1,5 @@
 // ============================================================
-// answer/Answer.tsx : 回答画面（"/answer"）
+// answer/Answer.tsx : 回答画面（"/answer/:departmentId"）
 // 構成:
 //   ・上段: 入力方法の切り替えボタン（answerModeAtom）＋ 入力済み項目数
 //   ・企業選択バー（CompanySelectionBar）
@@ -18,16 +18,19 @@ import CompanySelectionBar from "@/answer/CompanySelectionBar.tsx"
 import QuestionPrevNext from "@/answer/QuestionPrevNext.tsx"
 import ProgressSidebar from "@/answer/ProgressSidebar.tsx"
 import { Body, H3 } from "@/types/font.ts"
-import { useAnswerKeys, useCompanies, useQuestion } from "@/types/hook.ts"
+import { getQuestionId, useCompanies, useCompanyScores, useQuestion } from "@/types/hook.ts"
 
-// 回答画面のページ本体（router.ts で "/answer" に割り当て）
+// 回答画面のページ本体（router.ts で "/answer/:departmentId" に割り当て）
 
 export default function Answer() {
     const companies = useCompanies() // 全企業（選択していない企業も含む）
     // useAtom: atom の [値, 更新関数] を受け取る（useState の共有版のようなもの）
     const [mode, setMode] = useAtom(answerModeAtom) // "question" = 設問ごと / "list" = 一覧
     const data = useQuestion() // 今表示する1問（分野情報付き）。どの設問かは location.state で決まる
-    const { getQuestionId } = useAnswerKeys()
+    // 入力済みの項目数（選択中の企業 × 設問のうち、点数か未回答を入力したもの）
+    const scores = useCompanyScores()
+    const entered = scores.reduce((sum, s) => sum + s.回答済み, 0)
+    const total = scores.reduce((sum, s) => sum + s.設問数, 0)
     const questionId = getQuestionId(data.分野コード, data.設問.設問コード) // 例: "B1/Q1"
     return (
         <Stack
@@ -46,22 +49,16 @@ export default function Answer() {
                 }}
             >
                 {/* ButtonGroup: ボタンをくっつけて1つのグループとして表示する。
-                    選ばれていない（outlined の）ボタンは背景を白にしてグレーの背景から浮かせる */}
+                    選ばれていない（outlined の）ボタンの白背景はテーマ（theme.ts）で指定している */}
                 <ButtonGroup
                     variant="outlined"
                     size="large"
                     disableElevation
                     aria-label="入力方法"
-                    sx={{
-                        "& .MuiButton-outlined:not(:hover)": {
-                            bgcolor: "background.paper",
-                        }
-                    }}
                 >
                     {/* 選ばれているモードのボタンだけ塗りつぶし（contained）にする。
                         押すと answerModeAtom が変わり、下段の表示が切り替わる */}
                     <Button
-
                         variant={mode === "question" ? "contained" : "outlined"}
                         onClick={() => setMode("question")}
                     >
@@ -74,19 +71,12 @@ export default function Answer() {
                         一覧で入力
                     </Button>
                 </ButtonGroup>
-                <Body
-                    sx={{
-                        color: "text.primary",
-                    }}
-                >
-                    {/* 今は固定の文字（仮） */}
-                    入力済み 180 / 266 項目
+                <Body>
+                    入力済み {entered} / {total} 項目
                 </Body>
             </Stack>
             {/* ---- 企業選択バー（「評価する企業を選ぶ」ダイアログもこの中） ---- */}
-            <CompanySelectionBar
-                companies={companies}
-            />
+            <CompanySelectionBar />
             {/* ---- 下段: 一覧モードなら表、設問ごとモードなら左に回答カード・右にサイドバー ---- */}
             <Stack
                 direction="row"
@@ -106,12 +96,11 @@ export default function Answer() {
                         {/* CSS Grid で縦に2段に分ける。
                             1段目: auto = 中身の高さ（設問文エリア）
                             2段目: minmax(0, 1fr) = 残りの高さ全部（企業の入力欄エリア）。
-                            minmax(0, ...) と minHeight: 0 は、中身が多いときに枠からはみ出さず
-                            下の overflowY: "auto" でスクロールさせるために必要 */}
+                            minmax(0, ...) にすると、中身が多いときに枠からはみ出さず
+                            下の overflowY: "auto" でスクロールする */}
                         <Box
                             sx={{
                                 height: "100%",
-                                minHeight: 0,
                                 display: "grid",
                                 gridTemplateRows: "auto minmax(0, 1fr)",
                             }}
@@ -143,7 +132,6 @@ export default function Answer() {
                                 divider={<Divider />}
                                 sx={{
                                     borderTop: theme => `1px solid ${theme.palette.divider}`,
-                                    minHeight: 0,
                                     overflowY: "auto",
                                     pr: 1,
                                 }}

@@ -47,21 +47,29 @@ export type QuestionByCategory = {
     設問: Question
 }
 
-// 回答画面のサイドバー: 企業ごとの合計点
-export type CompanyProgress = {
-    企業コード: string
-    会社名: string
-    点数: number
-}
-
 // 回答画面の location.state の形（QuestionPrevNext のリンクが渡す）。
 // 直接 /answer を開いたときなど、state が無い場合は null
 export type AnswerLocationState = {
     questionId: string // 表示する設問 ID（例: "B1/Q1"）
 } | null
 
-// 1マス分の回答。点数(number) / "unanswered"（未回答を選んだ） / null（まだ何も選んでいない）
-export type AnswerValue = number | "unanswered" | null
+// 回答1件（API の回答データ1件分。1社 × 1設問）
+// 点数は数値で持つ。「未回答」を選んだときも点数は 0 で、未回答フラグで 0点と区別する
+export type Answer = {
+    分野コード: string
+    設問コード: string
+    企業コード: string
+    点数: number | null // まだ何も入力していなければ null
+    未回答: boolean     // 「未回答」を選んだかどうか（true のとき点数は 0）
+}
+
+// 回答画面の API レスポンス（部門1つ分の企業・設問・回答をまとめて返す想定）
+export type DepartmentAnswer = {
+    部門コード: string
+    企業: Company[]
+    分野: QuestionsByCategory[]
+    回答: Answer[]
+}
 
 // 確認画面の1行分（1社分の集計結果）
 export type CompanyScore = {

@@ -11,13 +11,14 @@ import { Link, useParams } from "react-router"
 import { Button, Stack } from "@mui/material"
 import { useAtomValue } from "jotai"
 import { questionOrderAtom } from "@/types/atoms.ts"
+import { useDepartmentId } from "@/types/hook.ts"
 
 
 const PrevNext = () => {
     // 例: URL が /answer/B1/Q2 なら category = "B1", question = "Q2"
     const { category, question } = useParams()
     // 全設問の並び ["B1/Q1", "B1/Q2", "B2/Q3", ...]
-    const order = useAtomValue(questionOrderAtom)
+    const order = useAtomValue(questionOrderAtom(useDepartmentId()))
     // 両方そろっていれば "B1/Q2" のような文字列、なければ空文字
     const currentQuestion = category && question ? `${category}/${question}` : ""
     // 並びの中で今が何番目か（見つからなければ -1）

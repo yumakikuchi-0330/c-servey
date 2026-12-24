@@ -1,14 +1,12 @@
 // ============================================================
 // answer/CompanyAnswer.tsx : 1社分の回答入力欄
 // 左に会社名、右に点数ボタン（0〜満点 ＋ 未回答）と、必要ならコメント欄を表示する。
-// 選んだ点数は companyAnswersAtom に保存されるので、他の画面からも参照できる。
+// 選んだ点数は useAnswer で保存され（answersAtom）、他の画面からも参照できる。
 // ============================================================
 
 import { Stack, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material"
-import { useAtom } from "jotai"
 import { Body, H4 } from "@/types/font.ts"
-import { useAnswerKeys, useCompanies } from "@/types/hook.ts"
-import { companyAnswersAtom } from "@/types/atoms.ts"
+import { useAnswer, useCompanies } from "@/types/hook.ts"
 
 type Props = {
     companyId: string  // 企業コード（例: "A01"）
@@ -26,14 +24,11 @@ export default function CompanyAnswer({
     // 企業コードから企業データを探す（会社名を表示するため）
     const companies = useCompanies()
     const company = companies.find(c => c.企業コード === companyId)
-    // 回答を保存するときのキー（例: "B1/Q1/A01"）
-    // questionId（例: "B1/Q1"）を分野コードと設問コードに分けて、useAnswerKeys でキーを作る
-    const { getAnswerKey } = useAnswerKeys()
+    // questionId（例: "B1/Q1"）を分野コードと設問コードに分けて、この企業・この設問の回答を読む
     const [categoryCode, questionCode] = questionId.split("/")
-    const answerKey = getAnswerKey(categoryCode, questionCode, companyId)
-    const [answers, setAnswers] = useAtom(companyAnswersAtom)
-    // この企業・この設問の今の回答。まだなければ null（どのボタンも選ばれていない状態）
-    const selectedOption = answers[answerKey] ?? null
+    const [answer, update] = useAnswer(categoryCode, questionCode, companyId)
+    // 選択中のボタン。未回答なら "unanswered"、点数があればその数字、未入力なら null（どれも選ばれていない）
+    const selectedOption = answer.未回答 ? "unanswered" : answer.点数
 
     return (
         <Stack
@@ -65,13 +60,11 @@ export default function CompanyAnswer({
                     aria-label={`${company?.会社名 ?? "企業"}の評価`}
                     // 押されたボタンの value が第2引数で来る（同じボタンをもう一度押すと null）。
                     // 第1引数のイベントは使わないので "_" という名前にしている
+                    // 「未回答」は点数 0 ＋ 未回答フラグとして保存する
                     onChange={(_, value: number | "unanswered" | null) => {
-                        // 他の回答はそのまま残し、このキーの値だけ更新した新しいオブジェクトを作る。
-                        // [answerKey]: は「変数の中身をキー名にする」書き方（計算されたプロパティ名）
-                        setAnswers(current => ({
-                            ...current,
-                            [answerKey]: value,
-                        }))
+                        update(value === "unanswered"
+                            ? { 点数: 0, 未回答: true }
+                            : { 点数: value, 未回答: false })
                     }}
                     // ボタンを1つずつ離して並べ、折り返せるようにするスタイル。
                     // ToggleButtonGroup はデフォルトでボタン同士がくっついて枠線が重なるので、
@@ -115,7 +108,7 @@ export default function CompanyAnswer({
                             {score}
                         </ToggleButton>
                     ))}
-                    {/* 「未回答」ボタン。選ぶと値は文字列 "unanswered" になる */}
+                    {/* 「未回答」ボタン。ボタンの値は "unanswered"（保存するときは点数 0 ＋ 未回答フラグ） */}
                     <ToggleButton
                         value="unanswered"
                         sx={{
