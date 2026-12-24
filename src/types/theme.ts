@@ -20,6 +20,10 @@ const theme = createTheme({
         text: {
             primary: grey[700],
         },
+        // ページの背景色。CssBaseline が body に塗るので、画面の高さに関係なく全体がグレーになる
+        background: {
+            default: grey[100],
+        },
         // メインカラー。<Button variant="contained"> などは自動でこの色になる
         primary: {
             main: indigo[800],      // 基本の色
@@ -30,11 +34,43 @@ const theme = createTheme({
     },
     // 特定の MUI 部品のデフォルトスタイルを上書きする
     components: {
+        // 枠線だけのボタン（outlined）は背景を白にして、グレーの背景から浮かせる（回答画面のタブなど）
+        MuiButton: {
+            styleOverrides: {
+                root: ({ theme }) => ({
+                    variants: [
+                        {
+                            props: { variant: "outlined" },
+                            style: {
+                                backgroundColor: theme.palette.background.paper,
+                            },
+                        },
+                    ],
+                }),
+            },
+        },
         MuiCard: {
             styleOverrides: {
                 // root = Card の一番外側の要素。全 Card の角丸を 8px にしている
                 root: {
                     borderRadius: 8,
+                },
+            },
+        },
+        // チェックボックスと文字の組み合わせ。外側の余白を消し、間を 12px 空ける
+        MuiFormControlLabel: {
+            styleOverrides: {
+                root: {
+                    margin: 0,
+                    columnGap: 12,
+                },
+            },
+        },
+        // チェックボックス本体の余白を消す
+        MuiCheckbox: {
+            styleOverrides: {
+                root: {
+                    padding: 0,
                 },
             },
         },

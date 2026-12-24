@@ -1,5 +1,5 @@
 // ============================================================
-// confirm/Confirm.tsx : 入力内容の確認画面（/answer/confirm）
+// confirm/Confirm.tsx : 入力内容の確認画面（/answer/:departmentId/confirm）
 // 企業ごとの分野別点数・合計・回答状況を表で並べ、提出前に企業間のバランスを確認する。
 // 見出しをクリックするか、右上の「並び替え基準」でその項目の順に並び替えられる。
 // ============================================================
@@ -7,12 +7,10 @@
 import { Box, Button, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, type SxProps, type Theme } from "@mui/material"
 import { indigo, red } from "@mui/material/colors"
 import { useState } from "react"
-import { useAtomValue } from "jotai"
 import { useNavigate } from "react-router"
 import Block from "@/components/Block.tsx"
-import { questionsAtom } from "@/types/atoms.ts"
 import { Body, H2 } from "@/types/font.ts"
-import { useCompanyScores } from "@/types/hook.ts"
+import { useCategories, useCompanyScores, useDepartmentId } from "@/types/hook.ts"
 import type { CompanyScore } from "@/types/index.ts"
 
 // 並び替えの対象。"total" = 合計 / "name" = 企業名 / "answered" = 回答済み / "error" = エラー / それ以外 = 分野コード
@@ -48,7 +46,8 @@ const NO_ERROR_BG = indigo[50]
 
 export default function Confirm() {
     const navigate = useNavigate()
-    const categories = useAtomValue(questionsAtom)
+    const departmentId = useDepartmentId()
+    const categories = useCategories()
     const scores = useCompanyScores()
     const [sort, setSort] = useState<Sort>({ key: "total", order: "desc" })
 
@@ -352,7 +351,7 @@ export default function Confirm() {
                         >
                             <Button
                                 variant="outlined"
-                                onClick={() => navigate("/answer")}
+                                onClick={() => navigate(`/answer/${departmentId}`)}
                             >
                                 入力画面に戻る
                             </Button>

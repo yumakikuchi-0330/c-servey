@@ -1,65 +1,26 @@
-// ============================================================
-// answer/AnswerList.tsx : 「一覧で入力」モードの画面
-// 行 = 企業、列 = 設問 の表にして、各マスで点数を入力する。
-// 分野ごとの小計（計）と、全体の合計も表示する。
-// 回答データは設問ごとの入力画面（CompanyAnswer）と同じ atom なので、どちらで入力しても共有される。
-// ============================================================
-
 import { Autocomplete, Box, Button, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material"
-import { Fragment } from "react"
-import { useAtom, useAtomValue } from "jotai"
+import { indigo } from "@mui/material/colors"
+import { Fragment, useState } from "react"
 import { useNavigate } from "react-router"
 import Block from "@/components/Block.tsx"
-import { companyAnswersAtom, questionsAtom } from "@/types/atoms.ts"
-import { Body } from "@/types/font.ts"
-import { useAnswerKeys, useCompanies } from "@/types/hook.ts"
+import { Bold, Caption, CaptionTitle, Small } from "@/types/font.ts"
+import { getQuestionId, getScore, useAnswer, useAnswers, useCategories, useCompanies, useDepartmentId } from "@/types/hook.ts"
+import { toAnswerKey } from "@/types/atoms.ts"
+import type { Answer } from "@/types/index.ts"
 
-type Answer = number | "unanswered" | null | undefined
-
-// 表の1行目（分野の見出し）の高さ。2行目の見出しをこの分だけ下にずらして固定するために使う
+// 行の高さ。見出し1行目（分野）は、2行目の見出しをこの分だけ下にずらして固定するのにも使う
 const HEAD_ROW1_HEIGHT = 28
-
-// 見出しセルの共通スタイル
-const headCellSx = {
-    px: 0.25,
-    py: 0.5,
-    fontSize: 11,
-    fontWeight: 700,
-    color: "text.secondary",
-    bgcolor: "grey.100",
-    borderBottom: "none",
-    lineHeight: 1.2,
-} as const
-
-// 本文セルの共通スタイル
-const bodyCellSx = {
-    px: 0.25,
-    py: 0.5,
-    borderBottom: "1px solid",
-    borderColor: "grey.100",
-} as const
+const HEAD_ROW2_HEIGHT = 36
+const BODY_ROW_HEIGHT = 40
 
 export default function AnswerList() {
     const navigate = useNavigate()
+    const departmentId = useDepartmentId()
     const companies = useCompanies().filter(c => c.選択) // 選択中の企業だけ（表の行になる）
-    const categories = useAtomValue(questionsAtom)       // 分野と設問（表の列になる）
-    const [answers, setAnswers] = useAtom(companyAnswersAtom)
+    const categories = useCategories()                    // 分野と設問（表の列になる）
+    const answers = useAnswers()
     // 全分野の配点の合計（合計列の見出しに "/100" のように出す）
     const fullScore = categories.reduce((sum, c) => sum + c.配点, 0)
-
-    // 設問 ID・回答のキーを作る関数（hook.ts の useAnswerKeys）
-    const { getQuestionId, getAnswerKey } = useAnswerKeys()
-    // 合計計算用の点数。数値ならその値、"unanswered" や null（未入力）なら 0 として扱う
-    const getScore = (categoryCode: string, questionCode: string, companyCode: string) => {
-        const value = answers[getAnswerKey(categoryCode, questionCode, companyCode)]
-        return typeof value === "number" ? value : 0
-    }
-    const updateAnswer = (key: string, value: Score) => {
-        setAnswers(current => ({
-            ...current,
-            [key]: value,
-        }))
-    }
 
     return (
         <Stack
@@ -79,29 +40,31 @@ export default function AnswerList() {
                         gridTemplateRows: "auto minmax(0, 1fr)",
                         rowGap: 1.5,
                         height: "100%",
-                        minHeight: 0,
                     }}
                 >
-                    <Body
-                        sx={{
-                            fontSize: 12,
-                            color: "text.secondary",
-                        }}
-                    >
+                    <Caption>
                         各欄に点数を入力します。Tab キーで右の欄へ移動します。見出しの「数字」は配点です。
-                    </Body>
+                    </Caption>
                     <TableContainer
                         sx={{
-                            minHeight: 0,
                             overflow: "auto",
                         }}
                     >
+                        {/* セルの余白はここでまとめて消し、行の高さは各 TableRow で決める */}
                         <Table
                             size="small"
                             stickyHeader
                             aria-label="設問一覧で入力"
                             sx={{
                                 borderCollapse: "separate",
+                                "& .MuiTableCell-root": {
+                                    py: 0,
+                                    px: 0.25,
+                                    borderColor: "grey.100",
+                                },
+                                "& .MuiTableCell-head": {
+                                    bgcolor: "grey.100",
+                                },
                             }}
                         >
                             <TableHead>
@@ -114,14 +77,13 @@ export default function AnswerList() {
                                     <TableCell
                                         rowSpan={2}
                                         sx={{
-                                            ...headCellSx,
                                             minWidth: 170,
                                             pl: 1,
                                             left: 0,
                                             zIndex: 4,
                                         }}
                                     >
-                                        企業
+                                        <CaptionTitle>企業</CaptionTitle>
                                     </TableCell>
                                     {categories.map((c, index) => (
                                         <TableCell
@@ -129,29 +91,30 @@ export default function AnswerList() {
                                             align="center"
                                             colSpan={c.設問.length + 1}
                                             title={c.分野名}
-                                            sx={{
-                                                ...headCellSx,
-                                                color: "primary.main",
-                                                bgcolor: "background.paper",
-                                            }}
                                         >
-                                            分野{index + 1}（{c.配点}）
+                                            <CaptionTitle>分野{index + 1}（{c.配点}）</CaptionTitle>
                                         </TableCell>
                                     ))}
                                     <TableCell
                                         rowSpan={2}
                                         align="center"
                                         sx={{
-                                            ...headCellSx,
                                             minWidth: 48,
                                         }}
                                     >
-                                        合計
-                                        <Box sx={{ fontSize: 9, fontWeight: 400 }}>/{fullScore}</Box>
+                                        <CaptionTitle>合計</CaptionTitle>
+                                        <Small>/{fullScore}</Small>
                                     </TableCell>
                                 </TableRow>
                                 {/* 見出し2行目: 設問コード（下に小さく配点）と、分野ごとの「計」 */}
-                                <TableRow>
+                                <TableRow
+                                    sx={{
+                                        height: HEAD_ROW2_HEIGHT,
+                                        "& .MuiTableCell-root": {
+                                            top: HEAD_ROW1_HEIGHT,
+                                        },
+                                    }}
+                                >
                                     {categories.flatMap(c => [
                                         ...c.設問.map(q => (
                                             <TableCell
@@ -159,25 +122,21 @@ export default function AnswerList() {
                                                 align="center"
                                                 title={q.設問見出 ?? q.設問内容}
                                                 sx={{
-                                                    ...headCellSx,
-                                                    top: HEAD_ROW1_HEIGHT,
-                                                    minWidth: 34,
+                                                    minWidth: 40,
                                                 }}
                                             >
-                                                {q.設問コード}
-                                                <Box sx={{ fontSize: 9, fontWeight: 400 }}>{q.配点}</Box>
+                                                <CaptionTitle>{q.設問コード}</CaptionTitle>
+                                                <Small>{q.配点}</Small>
                                             </TableCell>
                                         )),
                                         <TableCell
                                             key={`${c.分野コード}/total`}
                                             align="center"
                                             sx={{
-                                                ...headCellSx,
-                                                top: HEAD_ROW1_HEIGHT,
                                                 minWidth: 36,
                                             }}
                                         >
-                                            計
+                                            <CaptionTitle>計</CaptionTitle>
                                         </TableCell>,
                                     ])}
                                 </TableRow>
@@ -187,11 +146,11 @@ export default function AnswerList() {
                                     // 分野ごとの小計と、全体の合計
                                     const categoryTotals = categories.map(category =>
                                         category.設問.reduce(
-                                            (total, question) => total + getScore(
-                                                category.分野コード,
-                                                question.設問コード,
-                                                c.企業コード,
-                                            ),
+                                            (total, q) => total + getScore(answers[toAnswerKey({
+                                                分野コード: category.分野コード,
+                                                設問コード: q.設問コード,
+                                                企業コード: c.企業コード,
+                                            })]),
                                             0,
                                         ),
                                     )
@@ -200,73 +159,55 @@ export default function AnswerList() {
                                     return (
                                         <TableRow
                                             key={c.企業コード}
+                                            sx={{
+                                                height: BODY_ROW_HEIGHT,
+                                            }}
                                         >
+                                            {/* 会社名は横スクロールしても左端に固定する */}
                                             <TableCell
                                                 component="th"
                                                 scope="row"
                                                 sx={{
-                                                    ...bodyCellSx,
                                                     pl: 1,
                                                     position: "sticky",
                                                     left: 0,
                                                     zIndex: 1,
                                                     maxWidth: 170,
                                                     bgcolor: "background.paper",
-                                                    fontSize: 12,
-                                                    fontWeight: 700,
-                                                    lineHeight: 1.3,
                                                 }}
                                             >
-                                                {c.会社名}
+                                                <CaptionTitle>{c.会社名}</CaptionTitle>
                                             </TableCell>
                                             {categories.map((category, categoryIndex) => (
                                                 <Fragment
                                                     key={`${c.企業コード}/${category.分野コード}`}
                                                 >
-                                                    {category.設問.map(q => {
-                                                        const key = getAnswerKey(
-                                                            category.分野コード,
-                                                            q.設問コード,
-                                                            c.企業コード,
-                                                        )
-
-                                                        return (
-                                                            <TableCell
-                                                                key={key}
-                                                                align="center"
-                                                                sx={bodyCellSx}
-                                                            >
-                                                                <ScoreCell
-                                                                    value={answers[key]}
-                                                                    max={q.配点}
-                                                                    label={`${c.会社名} ${q.設問コード}の点数`}
-                                                                    onChange={value => updateAnswer(key, value)}
-                                                                />
-                                                            </TableCell>
-                                                        )
-                                                    })}
+                                                    {category.設問.map(q => (
+                                                        <TableCell
+                                                            key={q.設問コード}
+                                                            align="center"
+                                                        >
+                                                            <ScoreCell
+                                                                分野コード={category.分野コード}
+                                                                設問コード={q.設問コード}
+                                                                企業コード={c.企業コード}
+                                                                max={q.配点}
+                                                                label={`${c.会社名} ${q.設問コード}の点数`}
+                                                            />
+                                                        </TableCell>
+                                                    ))}
                                                     {/* 分野の小計（入力欄ではなく灰色の数字） */}
                                                     <TableCell
                                                         align="center"
-                                                        sx={{
-                                                            ...bodyCellSx,
-                                                            fontSize: 11,
-                                                            color: "text.disabled",
-                                                        }}
                                                     >
-                                                        {categoryTotals[categoryIndex]}
+                                                        <Small>{categoryTotals[categoryIndex]}</Small>
                                                     </TableCell>
                                                 </Fragment>
                                             ))}
                                             <TableCell
                                                 align="center"
-                                                sx={{
-                                                    ...bodyCellSx,
-                                                    fontSize: 13,
-                                                    fontWeight: 700,
-                                                }}
                                             >
-                                                {total}
+                                                <Bold>{total}</Bold>
                                             </TableCell>
                                         </TableRow>
                                     )
@@ -277,23 +218,21 @@ export default function AnswerList() {
                 </Box>
             </Block>
             {/* 入力のしかた */}
-            <Box
+            <Stack
+                direction="row"
                 sx={{
+                    gap: 1,
                     px: 1.5,
                     py: 1,
                     borderRadius: 1,
-                    bgcolor: "#eef3fb",
+                    bgcolor: indigo[50],
                 }}
             >
-                <Body
-                    sx={{
-                        fontSize: 12,
-                    }}
-                >
-                    <Box component="span" sx={{ fontWeight: 700, mr: 1 }}>入力のしかた</Box>
-                    各欄を選ぶと、0から配点まで（と未回答）のドロップダウンが開きます。マウスで選ぶことも、数字を入力して Enter / Tab で確定することもできます。配点を超える数字は入力できません。
-                </Body>
-            </Box>
+                <CaptionTitle>入力のしかた</CaptionTitle>
+                <Caption>
+                    各欄に 0 から配点までの数字を入力し、Enter / Tab で確定します。欄を選ぶと「未回答」も選べます。配点を超える数字は入力できません。
+                </Caption>
+            </Stack>
             {/* フッター: 注意書き ＋ 確認ボタン */}
             <Stack
                 direction="row"
@@ -303,19 +242,14 @@ export default function AnswerList() {
                     gap: 2,
                 }}
             >
-                <Body
-                    sx={{
-                        fontSize: 12,
-                        color: "text.secondary",
-                    }}
-                >
+                <Caption>
                     コメントは「設問ごとに入力」で入力します。表示中 {companies.length}社（評価しない企業は絞り込みで非表示）
-                </Body>
+                </Caption>
                 {/* 押すと確認画面へ移動する */}
                 <Button
                     variant="contained"
                     disableElevation
-                    onClick={() => navigate("/answer/confirm")}
+                    onClick={() => navigate(`/answer/${departmentId}/confirm`)}
                 >
                     入力内容を確認する
                 </Button>
@@ -324,49 +258,70 @@ export default function AnswerList() {
     )
 }
 
-type ScoreCellProps = {
-    value: Answer
-    max: number
+// 「未回答」の選択肢。表示は「未回答」、値は 0（点数として扱うときは 0 点）
+type UnansweredOption = {
     label: string
-    onChange: (value: Score) => void
+    value: number
+}
+const UNANSWERED: UnansweredOption = { label: "未回答", value: 0 }
+
+// 欄に表示する文字。入力した数字はそのまま、「未回答」を選んだ後は狭いので「未」と表示する
+const getOptionLabel = (option: string | UnansweredOption) =>
+    typeof option === "string" ? option : "未"
+
+// 回答から Autocomplete の value を作る: 未回答 → 選択肢 / 点数 → 文字列 / 未入力 → null
+const toValue = (a: Answer) => {
+    if (a.未回答) {
+        return UNANSWERED
+    }
+    return a.点数 === null ? null : String(a.点数)
 }
 
-// 選択肢に並べる値: 0〜配点 の数字と、「未回答」
-type Score = number | "unanswered" | null
+type ScoreCellProps = {
+    分野コード: string
+    設問コード: string
+    企業コード: string
+    max: number   // 配点（入力できる最大の点数）
+    label: string // 読み上げ用のラベル
+}
 
-// 入力欄に表示する文字（狭いので「未回答」は「未」と表示する）
-const getScoreLabel = (option: number | "unanswered") =>
-    option === "unanswered" ? "未" : String(option)
+function ScoreCell({ 分野コード, 設問コード, 企業コード, max, label }: ScoreCellProps) {
+    const [answer, update] = useAnswer(分野コード, 設問コード, 企業コード)
+    const value = toValue(answer)
+    // 欄に入力中の文字。value が変わったときは Autocomplete が "reset" で表示用の文字に戻す
+    const [inputValue, setInputValue] = useState(value === null ? "" : getOptionLabel(value))
 
-// 1マス分の点数入力欄（MUI の Autocomplete を使ったドロップダウン）。
-// ・フォーカス / クリックで「0〜配点・未回答」の選択肢が開き、クリックで選べる
-// ・数字キーで入力すると、その数字で始まる選択肢に絞り込まれる。Enter / Tab で確定
-//   （配点を超える数字は選択肢に無いので確定できず、フォーカスを外すと元の値に戻る）
-// ・↑↓キーで選択肢を移動、Esc で閉じる。文字を全部消すと未入力（null）に戻る
-function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
-    const options: (number | "unanswered")[] = [
-        ...Array.from({ length: max + 1 }, (_, score) => score),
-        "unanswered",
-    ]
+    // 確定した値を回答に変換して保存する（変わっていなければ何もしない）
+    const handleChange = (newValue: string | UnansweredOption | null) => {
+        if (newValue === null) {
+            update({ 点数: null, 未回答: false })
+        } else if (typeof newValue !== "string" || newValue === getOptionLabel(UNANSWERED)) {
+            if (!answer.未回答) {
+                update({ 点数: UNANSWERED.value, 未回答: true })
+            }
+        } else if (Number(newValue) !== answer.点数 || answer.未回答) {
+            update({ 点数: Number(newValue), 未回答: false })
+        }
+    }
 
     return (
         <Autocomplete
-            options={options}
-            value={value ?? null}
-            onChange={(_, newValue) => onChange(newValue)}
-            getOptionLabel={getScoreLabel}
-            // 入力した文字で始まる選択肢だけ残す（"1" → 1, 10 …）。「未」で未回答を選べる
-            filterOptions={(opts, state) => {
-                const input = state.inputValue.trim()
-                return input === "" ? opts : opts.filter(o => getScoreLabel(o).startsWith(input))
+            freeSolo
+            autoSelect // フォーカスが外れたとき、入力中の数字で確定する
+            options={[UNANSWERED]}
+            value={value}
+            inputValue={inputValue}
+            onChange={(_, newValue) => handleChange(newValue)}
+            onInputChange={(_, newInput, reason) => {
+                // 手入力は「空」か「0〜配点の数字」だけ受け付ける
+                if (reason === "input" && newInput !== "" && !(/^\d+$/.test(newInput) && Number(newInput) <= max)) {
+                    return
+                }
+                setInputValue(newInput)
             }}
-            openOnFocus
-            autoHighlight // 絞り込み結果の先頭を自動で選択状態にする
-            autoSelect    // Tab などでフォーカスが外れたとき、選択状態の候補で確定する
-            forcePopupIcon={false}
-            disableClearable={false}
-            clearIcon={null}
-            noOptionsText={`0〜${max}`}
+            getOptionLabel={getOptionLabel}
+            // 数字を入力し始めたら選択肢（未回答）は閉じる
+            filterOptions={(options, state) => /^\d/.test(state.inputValue) ? [] : options}
             renderOption={(props, option) => {
                 const { key, ...rest } = props
                 return (
@@ -374,10 +329,12 @@ function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
                         key={key}
                         {...rest}
                     >
-                        {option === "unanswered" ? "未回答" : option}
+                        {option.label}
                     </li>
                 )
             }}
+            forcePopupIcon={false}
+            clearIcon={null}
             renderInput={params => (
                 <TextField
                     {...params}
@@ -398,27 +355,10 @@ function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
                         minWidth: 72, // 入力欄が狭いので、選択肢の幅は別に確保する
                     },
                 },
-                listbox: {
-                    sx: {
-                        maxHeight: 260,
-                        py: 0.5,
-                        "& .MuiAutocomplete-option": {
-                            minHeight: 0,
-                            py: 0.25,
-                            px: 1,
-                            justifyContent: "center",
-                            fontSize: 12,
-                        },
-                        "& .MuiAutocomplete-option[aria-selected='true']": {
-                            bgcolor: "primary.main",
-                            color: "primary.contrastText",
-                        },
-                    },
-                },
             }}
             sx={{
-                width: 28,
-                mx: "auto",
+                display: "inline-block", // セルの align="center" で中央に並ぶようにする
+                width: 32,
                 "& .MuiOutlinedInput-root": {
                     height: 26,
                     p: "0 !important",
@@ -427,12 +367,7 @@ function ScoreCell({ value, max, label, onChange }: ScoreCellProps) {
                 },
                 "& .MuiOutlinedInput-root .MuiAutocomplete-input": {
                     p: 0,
-                    minWidth: 0,
                     textAlign: "center",
-                },
-                "& .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "grey.300",
-                    borderRadius: 0.5,
                 },
             }}
         />

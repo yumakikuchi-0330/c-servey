@@ -9,6 +9,7 @@ import { deepOrange, indigo } from "@mui/material/colors"
 import { format } from "date-fns"
 import { ja } from "date-fns/locale" // 曜日などを日本語で出すための設定
 import { useAtomValue } from "jotai"
+import { useNavigate } from "react-router"
 import { reviewStatusAtom } from "@/types/atoms.ts"
 import { Body, H2 } from "@/types/font.ts"
 import ReviewStatusBar from "./ReviewStatusBar.tsx"
@@ -62,6 +63,7 @@ const ReviewStatusDetail = ({ departmentId }: Props) => {
     // atomFamily から、この部門専用の atom を取り出して値を読む。
     // 取得中は親の Block の Suspense がくるくるを表示する
     const status = useAtomValue(reviewStatusAtom(departmentId))
+    const navigate = useNavigate()
 
     return (
         // 上の情報ブロックと下のボタンを、カードの上端・下端に分けて配置する
@@ -106,16 +108,18 @@ const ReviewStatusDetail = ({ departmentId }: Props) => {
                     value={format(status.deadline, 'M月d日（E）HH:mm', { locale: ja })}
                 />
             </Stack>
-            {/* 提出済みなら枠線ボタン、未提出なら塗りつぶしボタン（まだ onClick はない） */}
+            {/* 提出済み → S-08 閲覧・編集画面（未実装）、入力中 → S-04 アンケート回答画面 */}
             {status.isSubmitted ? (
                 <Button
                     variant="outlined"
+                    onClick={() => navigate(`/view/${departmentId}`)}
                 >
                     回答内容を見る・修正する
                 </Button>
             ) : (
                 <Button
                     variant="contained"
+                    onClick={() => navigate(`/answer/${departmentId}`)}
                 >
                     回答を続ける
                 </Button>

@@ -1,86 +1,180 @@
 // ============================================================
 // answer/CompanySelectionBar.tsx : 回答画面上部の「評価する企業」バー
 // 選択中の企業数と「評価する企業を選ぶ」ボタンを表示する。
-// ボタンを押すと CompanySelectDialog が開き、そこで評価対象の企業を選び直せる。
+// ボタンを押すとダイアログが開き、そこで評価対象の企業を選び直せる。
+// ダイアログの開閉は companySelectDialogOpenAtom で管理している。
 // ============================================================
 
-import { Button, Stack } from "@mui/material"
-import { useState } from "react"
+import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, Stack } from "@mui/material"
+import { useState, type ChangeEvent } from "react"
+import { useAtom, useSetAtom } from "jotai"
 import Block from "@/components/Block.tsx"
-import CompanySelectDialog from "@/answer/CompanySelectDialog.tsx"
-import { Body } from "@/types/font.ts"
-import type { Company } from "@/types/index.ts"
+import { companySelectDialogOpenAtom, companySelectionAtom } from "@/types/atoms.ts"
+import { Body, H4, Caption, CaptionTitle } from "@/types/font.ts"
+import { useCompanies } from "@/types/hook.ts"
 
-type Props = {
-    companies: Company[] // 全企業（親の Answer.tsx から受け取る。選択状態付き）
-}
+export default function CompanySelectionBar() {
+    const companies = useCompanies()
+    const [open, setOpen] = useAtom(companySelectDialogOpenAtom)
 
-export default function CompanySelectionBar({ companies }: Props) {
-    // ダイアログを開いているかどうか（この部品の中だけで使う状態なので useState）
-    const [open, setOpen] = useState(false)
     return (
-        <Stack
-            sx={{
-                height: 50,
-            }}
-        >
-            {/* 影をなくして枠線だけにした、細長いカード */}
-            <Block
+        <Block>
+            <Stack
+                direction="row"
                 sx={{
-                    height: "100%",
-                    py: 1,
-                    border: "1px solid",
-                    borderColor: theme => theme.palette.divider,
-                    boxShadow: "none",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 2,
                 }}
             >
                 <Stack
                     direction="row"
                     sx={{
-                        height: "100%",
-                        justifyContent: "space-between",
                         alignItems: "center",
+                        gap: 1.5,
                     }}
                 >
-                    {/* 左側: ラベル・選択数・ボタン */}
+                    <CaptionTitle>評価する企業</CaptionTitle>
+                    <Body>
+                        {companies.filter(c => c.選択).length}社を選択中（全{companies.length}社）
+                    </Body>
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => setOpen(true)}
+                    >
+                        評価する企業を選ぶ
+                    </Button>
+                </Stack>
+                <Caption>記入資格のある企業のみ選択してください</Caption>
+            </Stack>
+            <Dialog
+                open={open}
+                onClose={() => setOpen(false)}
+                maxWidth="md"
+                fullWidth
+            >
+                <CompanySelectForm />
+            </Dialog>
+        </Block>
+    )
+}
+
+// ダイアログの中身。ダイアログを開くたびに作り直されるので、チェック状態は毎回今の選択から始まる
+const CompanySelectForm = () => {
+    const companies = useCompanies()
+    const setOpen = useSetAtom(companySelectDialogOpenAtom)
+    const setSelection = useSetAtom(companySelectionAtom)
+    // 決定するまでの下書き。チェックしている企業コードの配列
+    const [checked, setChecked] = useState(
+        () => companies.filter(c => c.選択).map(c => c.企業コード),
+    )
+    // 20社以下は2列、21社以上は3列に並べる
+    const columns = companies.length > 20 ? 3 : 2
+    // チェックボックスの value（企業コード）を、チェックなら追加、外したら取り除く
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const { value, checked: isChecked } = e.target
+        setChecked(current => isChecked ? [...current, value] : current.filter(code => code !== value))
+    }
+    // この内容で決定する：全企業分の選択状態を保存して閉じる
+    const handleSubmit = () => {
+        setSelection(Object.fromEntries(
+            companies.map(c => [c.企業コード, checked.includes(c.企業コード)]),
+        ))
+        setOpen(false)
+    }
+
+    return (
+        <Block>
+            <DialogTitle>
+                評価する企業を選ぶ
+            </DialogTitle>
+            <DialogContent>
+                <Stack
+                    sx={{
+                        gap: 2,
+                    }}
+                >
+                    <Body>
+                        記入資格のある企業にチェックを付けてください。チェックを外した企業は入力欄に表示されません。あとから何度でも変更できます。
+                    </Body>
                     <Stack
                         direction="row"
                         sx={{
-                            gap: 1.5,
-                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 1,
                         }}
                     >
-                        <Body>評価する企業</Body>
-                        {/* 選択: true の企業数 と 全企業数（例: 13社を選択中（全14社）） */}
-                        <Body>
-                            {companies.filter(c => c.選択).length}社を選択中（全{companies.length}社）
-                        </Body>
-                        {/* 押すとダイアログを開く */}
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            onClick={() => setOpen(true)}
+                        <H4>{companies.length}社中 {checked.length}社を選択中</H4>
+                        <Stack
+                            direction="row"
+                            sx={{
+                                gap: 1,
+                            }}
                         >
-                            評価する企業を選ぶ
-                        </Button>
+                            <Button
+                                variant="outlined"
+                                onClick={() => setChecked(companies.map(c => c.企業コード))}
+                            >
+                                すべて選択
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                onClick={() => setChecked([])}
+                            >
+                                すべて解除
+                            </Button>
+                        </Stack>
                     </Stack>
-                    {/* 右側: 注意書き */}
-                    <Body
+                    <Box
                         sx={{
-                            color: "text.primary",
+                            display: "grid",
+                            gridTemplateColumns: `repeat(${columns}, 1fr )`,
+                            columnGap: 3,
+                            "& > :nth-child(3n+1):nth-last-child(-n+3) > .MuiDivider-root, & > :nth-child(3n+1):nth-last-child(-n+3) ~ * > .MuiDivider-root": {
+                                display: "none",
+                            },
                         }}
                     >
-                        記入資格のある企業のみ選択してください
-                    </Body>
+                        {companies.map(c => (
+                            <Stack
+                                key={c.企業コード}
+                            >
+                                <FormControlLabel
+                                    label={<Body>{c.会社名}</Body>}
+                                    control={
+                                        <Checkbox
+                                            size="small"
+                                            value={c.企業コード}
+                                            checked={checked.includes(c.企業コード)}
+                                            onChange={handleChange}
+                                        />
+                                    }
+                                    sx={{
+                                        py: 1,
+                                    }}
+                                />
+                                <Divider />
+                            </Stack>
+                        ))}
+                    </Box>
                 </Stack>
-            </Block>
-            {/* 「評価する企業を選ぶ」ダイアログ。open が true の間だけ表示される。
-                決定すると companySelectionAtom が変わり、companies（選択状態）が全画面で更新される */}
-            <CompanySelectDialog
-                open={open}
-                companies={companies}
-                onClose={() => setOpen(false)}
-            />
-        </Stack>
+            </DialogContent>
+            <DialogActions>
+                <Button
+                    variant="outlined"
+                    onClick={() => setOpen(false)}
+                >
+                    キャンセル
+                </Button>
+                <Button
+                    variant="contained"
+                    disableElevation
+                    onClick={handleSubmit}
+                >
+                    この内容で決定する
+                </Button>
+            </DialogActions>
+        </Block>
     )
 }

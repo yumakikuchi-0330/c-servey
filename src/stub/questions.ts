@@ -1,15 +1,15 @@
 // ============================================================
 // stub/questions.ts : 回答画面用の「仮データ（スタブ）」
-// 企業一覧・企業ごとの合計点・設問一覧を返す。本物の API ができたら置き換える。
+// 部門ごとの企業・設問・回答をまとめて返す（API のレスポンスを想定）。本物の API ができたら置き換える。
 // ============================================================
 
-import type { Company, CompanyProgress, QuestionsByCategory } from "@/types/index.ts"
+import type { Answer, Company, DepartmentAnswer, QuestionsByCategory } from "@/types/index.ts"
 
 // 指定ミリ秒だけ待つ関数（通信の待ち時間を再現するため）
 const sleep = (m: number) => new Promise(r => setTimeout(r, m))
 
 // 企業一覧。選択: true の企業だけが評価対象として回答画面に表示される
-export const companies: Company[] = [
+const companies: Company[] = [
     { 企業コード: "A01", 会社名: "サンプル社", 選択: true },
     { 企業コード: "A02", 会社名: "サンプルテクノロジーズ", 選択: true },
     { 企業コード: "A03", 会社名: "サンプルコーポレーションホールディングス株式会社", 選択: true },
@@ -25,25 +25,6 @@ export const companies: Company[] = [
     { 企業コード: "A13", 会社名: "企業M", 選択: true },
     { 企業コード: "A14", 会社名: "企業N", 選択: false },
 ]
-// 合計点の仮データ。後から設問単位の回答データに置き換える。
-// 企業コード → 合計点
-export const companyScores: Record<string, number> = {
-    A01: 80,
-    A02: 79,
-    A03: 84,
-    A04: 67,
-    A05: 16,
-    A06: 61,
-    A07: 71,
-    A08: 74,
-    A09: 77,
-    A10: 71,
-    A11: 75,
-    A12: 74,
-    A13: 70,
-    A14: 73,
-}
-
 // 設問データ。分野（B1, B2）の中に設問（Q1〜Q5）が入った2階層の構造
 const questions: QuestionsByCategory[] = [
     {
@@ -103,29 +84,19 @@ const questions: QuestionsByCategory[] = [
     }
 ]
 
-// 0.3 秒待ってから企業一覧を返す
-export const getCompanies = async () => {
+// 部門の回答データを返す（今はどの部門でも同じ企業・設問で、回答は空から始まる）
+export const getDepartmentAnswer = async (departmentId: string): Promise<DepartmentAnswer> => {
     await sleep(300)
-    return companies
+    return {
+        部門コード: departmentId,
+        企業: companies,
+        分野: questions,
+        回答: [],
+    }
 }
 
-// 選択中の企業だけを取り出し、合計点を付けた形に変換して返す
-// 戻り値の型 Promise<CompanyProgress[]> を明示している
-export const getCompanyProgress = async (): Promise<CompanyProgress[]> => {
-    // filter で 選択: true の企業だけ残す
-    const selectedCompanies = (await getCompanies()).filter(c => c.選択)
-    // map で1社ずつ { 企業コード, 会社名, 点数 } の形に作り変える
-    return selectedCompanies.map(c => {
-        return {
-            企業コード: c.企業コード,
-            会社名: c.会社名,
-            点数: companyScores[c.企業コード],
-        }
-    })
-}
-
-// 0.3 秒待ってから設問データを返す
-export const getQuestions = async () => {
+// 回答1件を保存する（API への保存を想定。本物の API では部門 ID も送る）。保存できたら保存した回答を返す
+export const saveAnswer = async (_departmentId: string, answer: Answer): Promise<Answer> => {
     await sleep(300)
-    return questions
+    return answer
 }

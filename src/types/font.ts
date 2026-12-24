@@ -44,3 +44,33 @@ export const Body = styled("div")({
     fontSize: 14,
     whiteSpace: "pre-wrap",
 })
+
+// 本文と同じ大きさ・細字（Body の太さだけ 400 にしたもの）
+export const Regular = styled(Body)({
+    fontWeight: 400,
+})
+
+// 補足用の小さい文字（説明文・注意書き）
+export const Caption = styled("div")(({ theme }) => ({
+    fontSize: 12,
+    color: theme.palette.text.secondary,
+}))
+
+// 補足用の小さい文字の見出し（太字）
+export const CaptionTitle = styled("div")(({ theme }) => ({
+    fontSize: 12,
+    fontWeight: 700,
+    color: theme.palette.text.secondary,
+}))
+
+// 本文と同じ大きさの太字（表の合計など）
+export const Bold = styled(Body)({
+    fontWeight: 700,
+})
+
+// 表の中の小さい補足（見出しの配点・分野の小計など）
+export const Small = styled("div")(({ theme }) => ({
+    fontSize: 11,
+    fontWeight: 400,
+    color: theme.palette.text.disabled,
+}))
